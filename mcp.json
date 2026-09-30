@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "verifycarrier": {
+      "type": "http",
+      "url": "https://PLUGIN_HOST/mcp"
+    }
+  }
+}
