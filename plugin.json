@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "verifycarrier-carrier-research",
+  "version": "0.1.0",
+  "description": "Research US motor carriers using source-attributed VerifyCarrier evidence.",
+  "author": {
+    "name": "VerifyCarrier",
+    "url": "https://verifycarrier.com"
+  },
+  "homepage": "https://verifycarrier.com/carrier-vetting",
+  "keywords": [
+    "freight",
+    "carrier",
+    "FMCSA",
+    "trucking",
+    "logistics",
+    "carrier vetting"
+  ]
+}
