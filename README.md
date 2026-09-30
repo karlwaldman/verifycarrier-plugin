@@ -1,0 +1,55 @@
+# VerifyCarrier Carrier Research Plugin
+
+Read-only OpenAI/Codex plugin for source-attributed US motor-carrier research powered by VerifyCarrier.
+
+## V1 goals
+
+- Resolve a carrier from a company name.
+- Retrieve a quick carrier snapshot.
+- Retrieve the full VerifyCarrier evidence package.
+- Compare 2–5 carriers on the same factual dimensions.
+- Create a privacy-safe handoff to VerifyCarrier Carrier Watch.
+- Measure research-task and conversion funnels without treating agent retries as users.
+
+## Architecture
+
+```
+ChatGPT / Codex
+      |
+      | Streamable HTTP MCP
+      v
+verifycarrier-plugin
+      |
+      | HTTPS REST
+      v
+verifycarrier.com
+  /api/search
+  /api/carrier/:dot/evidence
+```
+
+The plugin contains no carrier database and makes no independent safety/approval determination.
+
+## Local development
+
+```bash
+npm install
+cp .env.example .env
+npm test
+npm run dev
+```
+
+Default endpoint: `http://localhost:8787/mcp`.
+
+## Production configuration
+
+Set `VERIFYCARRIER_BASE_URL=https://verifycarrier.com`. If the full evidence endpoint remains authenticated, provide a dedicated server-side `VERIFYCARRIER_API_KEY` with the minimum required quota. Never expose this key to clients.
+
+Replace `PLUGIN_HOST` in `mcp.json` after deployment.
+
+## Experiment
+
+The unit of demand is a **research task**, not an MCP tool call. Telemetry uses random IDs and bounded enums only. It must not contain DOT/MC numbers, carrier names, prompt text, evidence, email, or notes.
+
+Primary funnel:
+
+research task → usable evidence → VerifyCarrier handoff → signup → first watched carrier → authoritative paid Carrier Watch receipt.
