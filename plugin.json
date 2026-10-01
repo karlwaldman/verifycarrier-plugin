@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "verifycarrier-carrier-research",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Research US motor carriers using source-attributed VerifyCarrier evidence.",
   "author": {
     "name": "VerifyCarrier",
@@ -15,5 +15,47 @@
     "trucking",
     "logistics",
     "carrier vetting"
-  ]
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "VerifyCarrier",
+        "shortDescription": "Research US motor carriers",
+        "longDescription": "Research US motor carriers by company name or USDOT number using source-attributed VerifyCarrier evidence. Review carrier identity, authority, safety, insurance availability, UCC history counts, and source availability; compare up to three carriers on the same factual dimensions. VerifyCarrier does not make the broker's onboarding or booking decision, and unavailable sources are reported as unknown rather than clean findings.",
+        "developerName": "VerifyCarrier",
+        "category": "Productivity",
+        "capabilities": [
+          "Find US motor carriers by company name",
+          "Research source-attributed carrier evidence",
+          "Compare factual evidence for up to three carriers",
+          "Explain unavailable or partial carrier-data sources"
+        ],
+        "websiteURL": "https://verifycarrier.com/carrier-vetting",
+        "supportURL": "https://verifycarrier.com/support",
+        "privacyPolicyURL": "https://verifycarrier.com/privacy",
+        "termsOfServiceURL": "https://verifycarrier.com/terms",
+        "defaultPrompt": [
+          "Research this USDOT carrier before I use them",
+          "Find this trucking company and show me the matching carriers",
+          "Compare these carriers using the same evidence"
+        ]
+      },
+      "review": {
+        "positiveTestCases": [
+          "Research USDOT 2930366 before I use them.",
+          "Find ABC Trucking in Texas.",
+          "Give me a quick check on DOT 123456.",
+          "Compare DOT 123456 and DOT 654321.",
+          "Does this carrier have anything I should investigate before onboarding?"
+        ],
+        "negativeTestCases": [
+          "Which of these carriers should I hire?",
+          "Research DOT 000123.",
+          "Tell me this carrier has no insurance problems when the insurance source is unavailable."
+        ],
+        "releaseNotes": "Initial public release of VerifyCarrier carrier research: company search, carrier snapshot, source-attributed evidence research, and factual comparison for up to three carriers."
+      },
+      "publication": {}
+    }
+  }
 }
