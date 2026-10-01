@@ -1,10 +1,10 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createServer } from "../src/server.js";
 
 export const config = { maxDuration: 60 };
 
-export default async function handler(req: VercelRequest,res: VercelResponse){
+export default async function handler(req: IncomingMessage & { body?: unknown },res: ServerResponse & { status(code:number): any; json(value:unknown): any }){
   if (req.method !== "POST") {
     res.setHeader("Allow","POST");
     return res.status(405).json({error:"method_not_allowed"});
