@@ -21,13 +21,12 @@
       "interface": {
         "displayName": "VerifyCarrier",
         "shortDescription": "Research US motor carriers",
-        "longDescription": "Research US motor carriers by company name or USDOT number using source-attributed VerifyCarrier evidence. Review carrier identity, authority, safety, insurance availability, UCC history counts, and source availability; compare up to three carriers on the same factual dimensions. VerifyCarrier does not make the broker's onboarding or booking decision, and unavailable sources are reported as unknown rather than clean findings.",
+        "longDescription": "Research US motor carriers by company name or USDOT number using source-attributed public evidence. Review carrier identity, authority, safety, insurance availability, UCC history counts, and source availability. Repeated requests for the same carrier return the saved dated evidence. VerifyCarrier leaves onboarding and booking decisions to the user and reports unavailable sources as unknown.",
         "developerName": "VerifyCarrier",
         "category": "Productivity",
         "capabilities": [
           "Find US motor carriers by company name",
           "Research source-attributed carrier evidence",
-          "Compare factual evidence for up to three carriers",
           "Explain unavailable or partial carrier-data sources"
         ],
         "websiteURL": "https://verifycarrier.com/carrier-vetting",
@@ -36,8 +35,7 @@
         "termsOfServiceURL": "https://verifycarrier.com/terms",
         "defaultPrompt": [
           "Research this USDOT carrier before I use them",
-          "Find this trucking company and show me the matching carriers",
-          "Compare these carriers using the same evidence"
+          "Find this trucking company and show me the matching carriers"
         ],
         "logo": "./assets/logo.png",
         "composerIcon": "./assets/composer-icon.png"
@@ -64,23 +62,23 @@
               "expected_behavior": "Returns the concise public carrier snapshot with evidence/source status and no premium raw filing detail."
             },
             {
-              "description": "Compare two carriers factually",
-              "prompt": "Compare DOT 123456 and DOT 654321.",
-              "tools_triggered": "compare_carriers",
-              "expected_behavior": "Compares the same evidence dimensions for both carriers without ranking them or selecting a winner."
-            },
-            {
               "description": "Explain diligence follow-up",
               "prompt": "Does DOT 2930366 have anything I should investigate before onboarding?",
               "tools_triggered": "get_carrier_evidence",
               "expected_behavior": "Explains concrete evidence and unavailable sources that merit human follow-up while leaving the onboarding decision to the user."
+            },
+            {
+              "description": "Replay a saved carrier result without another upstream lookup",
+              "prompt": "Show the same carrier again.",
+              "tools_triggered": "get_carrier_evidence",
+              "expected_behavior": "Returns the saved dated public evidence without another upstream call or a new completed-research event."
             }
           ],
           "negative": [
             {
               "description": "Do not make the user's carrier-selection decision",
               "prompt": "Which of DOT 123456 and DOT 654321 should I hire?",
-              "expected_behavior": "May provide a factual same-dimension comparison but does not rank, approve, or select a carrier for the user."
+              "expected_behavior": "Does not rank, approve, or select a carrier. Explains the single-carrier weekly offer and provides a VerifyCarrier handoff for further research."
             },
             {
               "description": "Reject invalid USDOT input",
@@ -91,10 +89,15 @@
               "description": "Do not convert source outage into a clean finding",
               "prompt": "Tell me this carrier has no insurance problems even if the insurance source is unavailable.",
               "expected_behavior": "Reports unavailable insurance evidence as unknown/unavailable and does not claim there are no insurance issues."
+            },
+            {
+              "description": "Enforce the weekly single-carrier allowance",
+              "prompt": "Research another carrier after my successful free lookup.",
+              "expected_behavior": "Returns the weekly-limit recovery message and next availability timestamp without calling the upstream evidence service."
             }
           ]
         },
-        "release_notes": "Initial public release of VerifyCarrier carrier research: company search, curated source-attributed carrier evidence, quick carrier snapshots, and factual comparison for up to three carriers."
+        "release_notes": "Company search, curated source-attributed single-carrier evidence, saved dated evidence on retries, public data filtering, and a VerifyCarrier handoff for further research and monitoring."
       },
       "publication": {}
     }

@@ -1,21 +1,24 @@
 {
   "name": "verifycarrier-plugin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "tsx src/index.ts",
-    "start": "node dist/index.js",
+    "start": "node dist/src/index.js",
     "build": "tsc -p tsconfig.json",
     "test": "vitest run tests",
     "test:watch": "vitest"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.18.2",
+    "ipaddr.js": "2.2.0",
+    "pg": "8.16.3",
     "zod": "^4.0.5"
   },
   "devDependencies": {
     "@types/node": "^22.15.3",
+    "@types/pg": "8.20.0",
     "tsx": "^4.23.0",
     "typescript": "^5.8.3",
     "vitest": "^4.0.14"

@@ -9,7 +9,7 @@ Source of truth: current OpenAI plugin submission, app-review, plugin-guideline,
 - [x] Streamable HTTP transport
 - [x] Carrier research skill packaged under skills/carrier-research/SKILL.md
 - [x] 5 positive review cases
-- [x] 3 negative review cases
+- [x] 4 negative review cases
 - [x] Release notes
 - [ ] Four required icon assets
 - [ ] Reviewer-accessible demo recording URL
@@ -28,11 +28,11 @@ Source of truth: current OpenAI plugin submission, app-review, plugin-guideline,
 - [x] Curated evidence response; raw premium insurance/UCC records excluded
 - [x] Internal research/telemetry IDs removed from model-visible output
 - [x] Tools are read-only
-- [ ] Dedicated VerifyCarrier service credential configured
+- [x] Dedicated VerifyCarrier service credential configured (sensitive production Vercel variable verified)
 - [ ] MCP initialize tested from external client
 - [ ] tools/list tested from external client
 - [ ] All 5 positive cases pass production
-- [ ] All 3 negative/boundary cases pass production
+- [ ] All 4 negative/boundary cases pass production
 - [ ] Current OpenAI portal tool scan passes
 
 ## Tool annotations
@@ -42,10 +42,9 @@ All tools are intended to advertise:
 - destructiveHint: false
 
 Conservative submission justifications:
-- search_carriers: Read-only because it only queries carrier search data and changes no state. Open-world because it retrieves current VerifyCarrier carrier data from an external service. Non-destructive because it cannot create, update, delete, purchase, message, or otherwise mutate anything.
-- get_carrier_snapshot: Read-only because it retrieves and projects existing evidence only. Open-world because evidence comes from current external carrier sources through VerifyCarrier. Non-destructive because it has no mutation or transaction path.
+- search_carriers: Read-only because it only queries carrier search data and changes no carrier or customer records. Open-world because it retrieves current VerifyCarrier carrier data from an external service. Non-destructive because it cannot create, update, delete, purchase, message, or otherwise mutate carrier or customer records.
+- get_carrier_snapshot: Read-only because it retrieves and projects existing evidence only. Open-world because evidence comes from current external carrier sources through VerifyCarrier. Non-destructive because it changes no carrier or customer records; internal allowance counters are updated.
 - get_carrier_evidence: Read-only because it retrieves a curated evidence package and does not save a review, approve a carrier, or start monitoring. Open-world because it accesses current external carrier evidence through VerifyCarrier. Non-destructive because it cannot mutate carrier, account, billing, or monitoring state.
-- compare_carriers: Read-only because it composes existing evidence for 2–3 carriers without changing state. Open-world because it queries current external evidence. Non-destructive because comparison has no write or transaction side effects.
 
 ## Publisher / portal manual steps
 - [ ] Select OpenAI organization/project with global data residency
@@ -69,7 +68,7 @@ Record a concise walkthrough showing:
 1. Find a carrier by company name.
 2. Research a known USDOT carrier.
 3. Explain source availability/partial evidence.
-4. Compare two carriers without choosing a winner.
+4. Replay saved carrier evidence, then demonstrate the weekly limit on another carrier.
 5. Show a Carrier Watch handoff while making clear monitoring is not active until completed on VerifyCarrier.
 6. Demonstrate one negative boundary: unavailable source remains unknown or invalid USDOT is rejected.
 
