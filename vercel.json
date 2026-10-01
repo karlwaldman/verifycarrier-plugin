@@ -1,10 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "api/mcp.ts": { "maxDuration": 60 }
-  },
-  "rewrites": [
-    { "source": "/mcp", "destination": "/api/mcp" },
-    { "source": "/health", "destination": "/api/health" }
+  "builds": [
+    { "src": "api/health.ts", "use": "@vercel/node" },
+    { "src": "api/mcp.ts", "use": "@vercel/node", "config": { "maxDuration": 60 } }
+  ],
+  "routes": [
+    { "src": "/health", "dest": "/api/health.ts" },
+    { "src": "/mcp", "dest": "/api/mcp.ts" },
+    { "src": "/api/health", "dest": "/api/health.ts" },
+    { "src": "/api/mcp", "dest": "/api/mcp.ts" }
   ]
 }
