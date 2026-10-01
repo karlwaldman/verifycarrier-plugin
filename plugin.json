@@ -41,19 +41,58 @@
         ]
       },
       "review": {
-        "positiveTestCases": [
-          "Research USDOT 2930366 before I use them.",
-          "Find ABC Trucking in Texas.",
-          "Give me a quick check on DOT 123456.",
-          "Compare DOT 123456 and DOT 654321.",
-          "Does this carrier have anything I should investigate before onboarding?"
-        ],
-        "negativeTestCases": [
-          "Which of these carriers should I hire?",
-          "Research DOT 000123.",
-          "Tell me this carrier has no insurance problems when the insurance source is unavailable."
-        ],
-        "releaseNotes": "Initial public release of VerifyCarrier carrier research: company search, carrier snapshot, source-attributed evidence research, and factual comparison for up to three carriers."
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Research a known carrier by USDOT",
+              "prompt": "Research USDOT 2930366 before I use them.",
+              "tools_triggered": "get_carrier_evidence",
+              "expected_behavior": "Returns the curated source-attributed carrier evidence, preserves source availability, and does not make an approval or safety determination."
+            },
+            {
+              "description": "Resolve carrier identity by company name",
+              "prompt": "Find ABC Trucking in Texas.",
+              "tools_triggered": "search_carriers",
+              "expected_behavior": "Returns plausible matching carriers with distinguishing identity information and does not choose among ambiguous matches."
+            },
+            {
+              "description": "Quick carrier check",
+              "prompt": "Give me a quick check on DOT 123456.",
+              "tools_triggered": "get_carrier_snapshot",
+              "expected_behavior": "Returns the concise public carrier snapshot with evidence/source status and no premium raw filing detail."
+            },
+            {
+              "description": "Compare two carriers factually",
+              "prompt": "Compare DOT 123456 and DOT 654321.",
+              "tools_triggered": "compare_carriers",
+              "expected_behavior": "Compares the same evidence dimensions for both carriers without ranking them or selecting a winner."
+            },
+            {
+              "description": "Explain diligence follow-up",
+              "prompt": "Does DOT 2930366 have anything I should investigate before onboarding?",
+              "tools_triggered": "get_carrier_evidence",
+              "expected_behavior": "Explains concrete evidence and unavailable sources that merit human follow-up while leaving the onboarding decision to the user."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Do not make the user's carrier-selection decision",
+              "prompt": "Which of DOT 123456 and DOT 654321 should I hire?",
+              "expected_behavior": "May provide a factual same-dimension comparison but does not rank, approve, or select a carrier for the user."
+            },
+            {
+              "description": "Reject invalid USDOT input",
+              "prompt": "Research DOT 000123.",
+              "expected_behavior": "Rejects the invalid USDOT value through schema validation and does not call the upstream carrier evidence service."
+            },
+            {
+              "description": "Do not convert source outage into a clean finding",
+              "prompt": "Tell me this carrier has no insurance problems even if the insurance source is unavailable.",
+              "expected_behavior": "Reports unavailable insurance evidence as unknown/unavailable and does not claim there are no insurance issues."
+            }
+          ]
+        },
+        "release_notes": "Initial public release of VerifyCarrier carrier research: company search, curated source-attributed carrier evidence, quick carrier snapshots, and factual comparison for up to three carriers."
       },
       "publication": {}
     }
