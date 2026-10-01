@@ -7,7 +7,7 @@ Does OpenAI plugin discovery create qualified carrier-research usage that conver
 ## Units
 
 - **Tool call:** operational only. Never use as the demand denominator.
-- **Research task:** one UUID created by a snapshot, evidence, or comparison request.
+- **Research task:** one UUID created by a successful snapshot/evidence lookup. Replays retain that UUID and emit no new completed-research event.
 - **Handoff:** a research task that produces a VerifyCarrier monitoring/signup link.
 - **Customer outcome:** signup, first watch, and authoritative Stripe subscription/invoice receipts in VerifyCarrier.
 

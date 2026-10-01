@@ -7,7 +7,7 @@ Read-only OpenAI/Codex plugin for source-attributed US motor-carrier research po
 - Resolve a carrier from a company name.
 - Retrieve a quick carrier snapshot.
 - Retrieve the full VerifyCarrier evidence package.
-- Compare 2–5 carriers on the same factual dimensions.
+- Offer one successful single-carrier research lookup every rolling seven days.
 - Create a privacy-safe handoff to VerifyCarrier Carrier Watch.
 - Measure research-task and conversion funnels without treating agent retries as users.
 
@@ -39,6 +39,11 @@ npm run dev
 ```
 
 Default endpoint: `http://localhost:8787/mcp`.
+
+See [weekly allowance and deployment](docs/weekly-allowance.md) for the required
+PostgreSQL schema, server-only secrets, trusted ChatGPT identity, 10,000-call
+monthly budget, retry behavior, release order and production acceptance checks.
+Carrier comparisons are excluded from the free marketplace offer.
 
 ## Production configuration
 
