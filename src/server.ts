@@ -39,7 +39,7 @@ export function createServer() {
     annotations:{readOnlyHint:true,openWorldHint:true,destructiveHint:false}
   },async ({dot})=>{
     const researchId=randomUUID(),start=Date.now();
-    try {const e=await carrierEvidence(dot); const s=evidenceSummary(e); const outcome=e?.status==="available"?"available":"partial"; await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_snapshot",outcome,duration_ms:Date.now()-start,research_id:researchId}); return result({...s,research_id:researchId,carrier_watch_url:monitorUrl(researchId)},`Carrier snapshot retrieved with overall evidence status: ${s.evidence_status}. Treat unavailable sources as unknown, not clean findings.`);}
+    try {const e=await carrierEvidence(dot); const s=evidenceSummary(e); const outcome=e?.status==="available"?"available":"partial"; await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_snapshot",outcome,duration_ms:Date.now()-start,research_id:researchId}); return result({...s,carrier_watch_url:"https://verifycarrier.com/carrier-monitoring?source=openai_plugin"},`Carrier snapshot retrieved with overall evidence status: ${s.evidence_status}. Treat unavailable sources as unknown, not clean findings.`);}
     catch(e){await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_snapshot",outcome:e instanceof VerifyCarrierError&&e.status===404?"not_found":"failed",duration_ms:Date.now()-start,research_id:researchId}); return failure(e);}
   });
 
@@ -50,7 +50,7 @@ export function createServer() {
     annotations:{readOnlyHint:true,openWorldHint:true,destructiveHint:false}
   },async ({dot})=>{
     const researchId=randomUUID(),start=Date.now();
-    try {const e=await carrierEvidence(dot); const outcome=e?.status==="available"?"available":"partial"; await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_evidence",outcome,duration_ms:Date.now()-start,research_id:researchId}); return result({...publicEvidence(e),research_id:researchId,carrier_watch_url:monitorUrl(researchId)},`Carrier evidence retrieved with status ${e?.status??"partial"}. Explain concrete records and source availability; do not declare the carrier safe, approved, fraudulent, or unsafe.`);}
+    try {const e=await carrierEvidence(dot); const outcome=e?.status==="available"?"available":"partial"; await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_evidence",outcome,duration_ms:Date.now()-start,research_id:researchId}); return result({...publicEvidence(e),carrier_watch_url:"https://verifycarrier.com/carrier-monitoring?source=openai_plugin"},`Carrier evidence retrieved with status ${e?.status??"partial"}. Explain concrete records and source availability; do not declare the carrier safe, approved, fraudulent, or unsafe.`);}
     catch(e){await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_evidence",outcome:e instanceof VerifyCarrierError&&e.status===404?"not_found":"failed",duration_ms:Date.now()-start,research_id:researchId}); return failure(e);}
   });
 
@@ -61,7 +61,7 @@ export function createServer() {
     annotations:{readOnlyHint:true,openWorldHint:true,destructiveHint:false}
   },async ({dots})=>{
     const researchId=randomUUID(),start=Date.now();
-    try {const settled=await Promise.allSettled(dots.map(carrierEvidence)); const carriers=settled.map((x,i)=>x.status==="fulfilled"?{status:"ok",summary:evidenceSummary(x.value)}:{status:"unavailable",position:i+1}); const usable=carriers.filter(x=>x.status==="ok").length; const outcome=usable===dots.length?"available":usable?"partial":"failed"; await emitOperationalEvent("plugin_research_completed",{tool:"compare_carriers",outcome,duration_ms:Date.now()-start,research_id:researchId,carrier_count:dots.length,usable_count:usable}); return result({research_id:researchId,status:outcome,carriers,carrier_watch_url:monitorUrl(researchId)},`Compared ${usable} of ${dots.length} requested carriers. Compare like-for-like evidence and do not invent a winner.`);}
+    try {const settled=await Promise.allSettled(dots.map(carrierEvidence)); const carriers=settled.map((x,i)=>x.status==="fulfilled"?{status:"ok",summary:evidenceSummary(x.value)}:{status:"unavailable",position:i+1}); const usable=carriers.filter(x=>x.status==="ok").length; const outcome=usable===dots.length?"available":usable?"partial":"failed"; await emitOperationalEvent("plugin_research_completed",{tool:"compare_carriers",outcome,duration_ms:Date.now()-start,research_id:researchId,carrier_count:dots.length,usable_count:usable}); return result({status:outcome,carriers,carrier_watch_url:"https://verifycarrier.com/carrier-monitoring?source=openai_plugin"},`Compared ${usable} of ${dots.length} requested carriers. Compare like-for-like evidence and do not invent a winner.`);}
     catch(e){return failure(e);}
   });
   return server;
