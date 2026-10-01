@@ -38,7 +38,9 @@
           "Research this USDOT carrier before I use them",
           "Find this trucking company and show me the matching carriers",
           "Compare these carriers using the same evidence"
-        ]
+        ],
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/composer-icon.png"
       },
       "review": {
         "test_cases": {
@@ -96,5 +98,6 @@
       },
       "publication": {}
     }
-  }
+  },
+  "mcpServers": "./mcp.json"
 }
