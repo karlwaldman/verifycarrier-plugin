@@ -39,7 +39,7 @@ export function createServer() {
     annotations:{readOnlyHint:true,openWorldHint:true,destructiveHint:false}
   },async ({dot})=>{
     const researchId=randomUUID(),start=Date.now();
-    try {const e=await carrierEvidence(dot); const s=evidenceSummary(e); const outcome=e?.status==="available"?"available":"partial"; await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_snapshot",outcome,duration_ms:Date.now()-start,research_id:researchId}); return result({...s,research_id:researchId,carrier_watch_url:monitorUrl(researchId)},`Carrier snapshot retrieved with overall evidence status: ${s.overall_status}. Treat unavailable sources as unknown, not clean findings.`);}
+    try {const e=await carrierEvidence(dot); const s=evidenceSummary(e); const outcome=e?.status==="available"?"available":"partial"; await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_snapshot",outcome,duration_ms:Date.now()-start,research_id:researchId}); return result({...s,research_id:researchId,carrier_watch_url:monitorUrl(researchId)},`Carrier snapshot retrieved with overall evidence status: ${s.evidence_status}. Treat unavailable sources as unknown, not clean findings.`);}
     catch(e){await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_snapshot",outcome:e instanceof VerifyCarrierError&&e.status===404?"not_found":"failed",duration_ms:Date.now()-start,research_id:researchId}); return failure(e);}
   });
 
