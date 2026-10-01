@@ -90,13 +90,15 @@ describe("MCP weekly research flow", () => {
       ucc: { matched_history_count: 1 },
     });
     expect(JSON.stringify(response)).not.toContain("PRIVATE_RECORD");
+    expect(JSON.stringify(response)).not.toContain("research_id");
+    expect(JSON.stringify(response)).not.toContain("research_task_id");
     expect(store.complete.mock.calls[0][2]).toEqual(response.structuredContent);
     expect(store.reserveResearch.mock.calls[0][0]).not.toContain("host-user");
   });
   it("replays an existing result across snapshot/evidence without upstream or duplicate telemetry", async () => {
     store.reserveResearch.mockResolvedValue({
       kind: "replay",
-      result: { generated_at: "old-date", research_id: "existing" },
+      result: { generated_at: "old-date", carrier: { dot_number: 198 } },
     });
     const response = await client.callTool({
       name: "get_carrier_snapshot",
@@ -105,7 +107,7 @@ describe("MCP weekly research flow", () => {
     });
     expect(response.structuredContent).toEqual({
       generated_at: "old-date",
-      research_id: "existing",
+      carrier: { dot_number: 198 },
     });
     expect(upstream.evidence).not.toHaveBeenCalled();
     expect(upstream.telemetry).not.toHaveBeenCalled();

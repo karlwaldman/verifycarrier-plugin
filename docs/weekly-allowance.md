@@ -2,8 +2,8 @@
 
 Each host-provided `openai/subject` receives one successful single-carrier lookup
 every rolling seven days. Snapshot and evidence share the allowance. The same
-carrier replays the dated public result for that period, with the same research
-ID. A new carrier returns the next availability timestamp and a VerifyCarrier
+carrier replays the dated public result for that period, without another research telemetry event. Internal research IDs are never exposed
+in MCP output or handoff URLs. A new carrier returns the next availability timestamp and a VerifyCarrier
 handoff. Free comparison is removed. A partial response with confirmed carrier
 identity is usable; missing identity, wrong identity, source failure, malformed
 input and failed persistence do not consume the weekly allowance.
@@ -87,7 +87,7 @@ After release, initialize `/mcp` and list tools: expect only search, snapshot an
 evidence. A direct HTTP caller forging `_meta.openai/subject` or a forwarded IP
 must get `user_identity_unavailable` with no upstream use. From ChatGPT, research
 USDOT 198, replay through the other research tool, then request another DOT:
-expect one upstream lookup, an identical saved research ID on replay, and a
+expect one upstream lookup, an identical saved public result on replay, and a
 weekly-limit result with `retry_at` on the second carrier. A separate ChatGPT
 account must receive an independent allowance. Check the dedicated backend key
 returns `X-RateLimit-Limit: 10000`, then review runtime logs and persisted counters.

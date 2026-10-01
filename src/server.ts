@@ -6,7 +6,7 @@ import {
   searchCarriers,
   VerifyCarrierError,
 } from "./verifycarrier.js";
-import { publicEvidence, monitorUrl } from "./present.js";
+import { publicEvidence } from "./present.js";
 import { emitOperationalEvent } from "./telemetry.js";
 import {
   AllowanceError,
@@ -174,8 +174,8 @@ export function createServer(
           const researchId = randomUUID();
           const exposed = {
             ...publicEvidence(evidence),
-            research_id: researchId,
-            carrier_watch_url: monitorUrl(researchId),
+            carrier_watch_url:
+              "https://verifycarrier.com/carrier-monitoring?source=openai_plugin",
           };
           await store.complete(subject, reservationId, exposed);
           reservationId = undefined;
