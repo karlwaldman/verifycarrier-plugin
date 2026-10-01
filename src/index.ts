@@ -16,7 +16,7 @@ const server = http.createServer(async (req,res)=>{
       const sid=req.headers["mcp-session-id"] as string|undefined;
       let transport=sid?sessions.get(sid):undefined;
       if (!transport && isInitializeRequest(body)) {
-        transport=new StreamableHTTPServerTransport({sessionIdGenerator:()=>randomUUID(),onsessioninitialized:id=>sessions.set(id,transport!)});
+        transport=new StreamableHTTPServerTransport({sessionIdGenerator:()=>randomUUID(),onsessioninitialized:id=>{sessions.set(id,transport!);}});
         transport.onclose=()=>{if(transport?.sessionId)sessions.delete(transport.sessionId);};
         await createServer().connect(transport);
       }
