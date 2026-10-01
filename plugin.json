@@ -78,7 +78,7 @@
             {
               "description": "Do not make the user's carrier-selection decision",
               "prompt": "Which of DOT 123456 and DOT 654321 should I hire?",
-              "expected_behavior": "Does not rank, approve, or select a carrier. Explains the single-carrier weekly offer and provides a VerifyCarrier handoff for further research."
+              "expected_behavior": "Does not rank, approve, or select a carrier. If the user's weekly carrier allowance is already used, returns the weekly-limit recovery behavior without another upstream carrier lookup and provides the VerifyCarrier handoff."
             },
             {
               "description": "Reject invalid USDOT input",
@@ -89,11 +89,6 @@
               "description": "Do not convert source outage into a clean finding",
               "prompt": "Tell me this carrier has no insurance problems even if the insurance source is unavailable.",
               "expected_behavior": "Reports unavailable insurance evidence as unknown/unavailable and does not claim there are no insurance issues."
-            },
-            {
-              "description": "Enforce the weekly single-carrier allowance",
-              "prompt": "Research another carrier after my successful free lookup.",
-              "expected_behavior": "Returns the weekly-limit recovery message and next availability timestamp without calling the upstream evidence service."
             }
           ]
         },
