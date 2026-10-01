@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { carrierEvidence, searchCarriers, VerifyCarrierError } from "./verifycarrier.js";
-import { evidenceSummary, monitorUrl } from "./present.js";
+import { evidenceSummary, publicEvidence, monitorUrl } from "./present.js";
 import { emitOperationalEvent } from "./telemetry.js";
 
 const Dot = z.string().regex(/^[1-9]\d{0,7}$/, "USDOT must be 1–8 digits and cannot start with zero.");
@@ -50,14 +50,14 @@ export function createServer() {
     annotations:{readOnlyHint:true,openWorldHint:true,destructiveHint:false}
   },async ({dot})=>{
     const researchId=randomUUID(),start=Date.now();
-    try {const e=await carrierEvidence(dot); const outcome=e?.status==="available"?"available":"partial"; await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_evidence",outcome,duration_ms:Date.now()-start,research_id:researchId}); return result({...e,research_id:researchId,carrier_watch_url:monitorUrl(researchId)},`Carrier evidence retrieved with status ${e?.status??"partial"}. Explain concrete records and source availability; do not declare the carrier safe, approved, fraudulent, or unsafe.`);}
+    try {const e=await carrierEvidence(dot); const outcome=e?.status==="available"?"available":"partial"; await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_evidence",outcome,duration_ms:Date.now()-start,research_id:researchId}); return result({...publicEvidence(e),research_id:researchId,carrier_watch_url:monitorUrl(researchId)},`Carrier evidence retrieved with status ${e?.status??"partial"}. Explain concrete records and source availability; do not declare the carrier safe, approved, fraudulent, or unsafe.`);}
     catch(e){await emitOperationalEvent("plugin_research_completed",{tool:"get_carrier_evidence",outcome:e instanceof VerifyCarrierError&&e.status===404?"not_found":"failed",duration_ms:Date.now()-start,research_id:researchId}); return failure(e);}
   });
 
   server.registerTool("compare_carriers",{
     title:"Compare carrier evidence",
-    description:"Compare the same factual VerifyCarrier evidence dimensions for 2–5 known USDOT carriers. Does not rank, approve, or select a winner.",
-    inputSchema:{dots:z.array(Dot).min(2).max(5)},
+    description:"Compare the same factual VerifyCarrier evidence dimensions for 2–3 known USDOT carriers. Does not rank, approve, or select a winner.",
+    inputSchema:{dots:z.array(Dot).min(2).max(3)},
     annotations:{readOnlyHint:true,openWorldHint:true,destructiveHint:false}
   },async ({dots})=>{
     const researchId=randomUUID(),start=Date.now();
