@@ -38,7 +38,8 @@
           "Find this trucking company and show me the matching carriers"
         ],
         "logo": "./assets/logo.png",
-        "composerIcon": "./assets/composer-icon.png"
+        "composerIcon": "./assets/composer-icon.png",
+        "brandColor": "#17345C"
       },
       "review": {
         "test_cases": {
@@ -91,10 +92,12 @@
               "expected_behavior": "Reports unavailable insurance evidence as unknown/unavailable and does not claim there are no insurance issues."
             }
           ]
-        },
+        }
+      },
+      "publication": {
         "release_notes": "Company search, curated source-attributed single-carrier evidence, saved dated evidence on retries, public data filtering, and a VerifyCarrier handoff for further research and monitoring."
       },
-      "publication": {}
+      "onboardingSkill": "./skills/carrier-research/SKILL.md"
     }
   },
   "mcpServers": "./mcp.json"
