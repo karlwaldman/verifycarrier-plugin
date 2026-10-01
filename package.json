@@ -7,7 +7,7 @@
     "dev": "tsx src/index.ts",
     "start": "node dist/index.js",
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run",
+    "test": "vitest run tests",
     "test:watch": "vitest"
   },
   "dependencies": {
