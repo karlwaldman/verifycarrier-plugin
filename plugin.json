@@ -7,7 +7,7 @@
     "name": "VerifyCarrier",
     "url": "https://verifycarrier.com"
   },
-  "homepage": "https://verifycarrier.com/carrier-vetting",
+  "homepage": "https://verifycarrier.com",
   "keywords": [
     "freight",
     "carrier",
@@ -29,7 +29,7 @@
           "Research source-attributed carrier evidence",
           "Explain unavailable or partial carrier-data sources"
         ],
-        "websiteURL": "https://verifycarrier.com/carrier-vetting",
+        "websiteURL": "https://verifycarrier.com",
         "supportURL": "https://verifycarrier.com/support",
         "privacyPolicyURL": "https://verifycarrier.com/privacy",
         "termsOfServiceURL": "https://verifycarrier.com/terms",
@@ -39,7 +39,9 @@
         ],
         "logo": "./assets/logo.png",
         "composerIcon": "./assets/composer-icon.png",
-        "brandColor": "#17345C"
+        "brandColor": "#246749",
+        "logoDark": "./assets/logo.png",
+        "composerIconDark": "./assets/composer-icon.png"
       },
       "review": {
         "test_cases": {
