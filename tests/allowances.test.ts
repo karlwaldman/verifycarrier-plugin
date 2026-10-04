@@ -269,4 +269,44 @@ suite("PostgreSQL allowance enforcement", () => {
       await broken.end();
     }
   });
+  it("caps all anonymous searches per UTC day and rolls back on the cap", async () => {
+    vi.stubEnv("PLUGIN_ANON_SEARCH_DAILY", "3");
+    try {
+      const daily = hash("anon-daily"), a = hash("anon-a"), b = hash("anon-b");
+      await store.reserveAnonymousSearch(a, daily, 10);
+      await store.reserveAnonymousSearch(b, daily, 10);
+      await store.reserveAnonymousSearch(a, daily, 10);
+      const error = await store.reserveAnonymousSearch(hash("anon-c"), daily, 10).catch((e) => e);
+      expect(error).toMatchObject({ code: "anonymous_search_limit" });
+      const reset = new Date(error.retryAt);
+      expect(reset.getUTCHours()).toBe(0);
+      expect(reset.getTime()).toBeGreaterThan(Date.now());
+      const rows = await pool.query("SELECT requests FROM verifycarrier_plugin.subjects WHERE subject_hash=$1", [daily]);
+      expect(rows.rows[0].requests).toBe(3);
+      expect((await store.budget()).used).toBe(3);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+  it("applies the bucket burst and does not count a rejected anonymous search", async () => {
+    const daily = hash("anon-daily-2"), shared = hash("anon-anthropic");
+    await store.reserveAnonymousSearch(shared, daily, 2);
+    await store.reserveAnonymousSearch(shared, daily, 2);
+    await expect(store.reserveAnonymousSearch(shared, daily, 2)).rejects.toMatchObject({ code: "too_many_requests" });
+    const rows = await pool.query("SELECT requests FROM verifycarrier_plugin.subjects WHERE subject_hash=$1", [daily]);
+    expect(rows.rows[0].requests).toBe(2);
+    expect((await store.budget()).used).toBe(2);
+  });
+  it("serializes concurrent anonymous searches against the daily cap", async () => {
+    vi.stubEnv("PLUGIN_ANON_SEARCH_DAILY", "5");
+    try {
+      const daily = hash("anon-daily-3");
+      const results = await Promise.allSettled(
+        Array.from({ length: 12 }, (_, i) => store.reserveAnonymousSearch(hash(`anon-ip-${i}`), daily, 10)),
+      );
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(5);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

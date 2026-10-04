@@ -11,6 +11,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
+import { signAccessToken } from "./helpers/token.js";
+
+const TOKEN_SECRET = "external-client-oauth-secret-0123456789abcdef";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const TOOLS = [
@@ -67,6 +70,7 @@ describe("MCP server as seen by an external Streamable HTTP client", () => {
         "external-client-test-secret-at-least-thirty-two-chars",
       // Unroutable upstream and no database: a leak past the gate would fail.
       VERIFYCARRIER_BASE_URL: "http://127.0.0.1:9",
+      MCP_OAUTH_TOKEN_SECRET: TOKEN_SECRET,
     };
     child = spawn(process.execPath, ["--import", "tsx", "src/index.ts"], {
       cwd: root,
@@ -89,19 +93,37 @@ describe("MCP server as seen by an external Streamable HTTP client", () => {
     client = undefined;
   });
 
-  async function connect() {
+  async function connect(headers: Record<string, string> = {}) {
     client = new Client({ name: "external-client-test", version: "1.0.0" });
     await client.connect(
-      new StreamableHTTPClientTransport(new URL(`${base}/mcp`)),
+      new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {
+        requestInit: { headers },
+      }),
     );
     return client;
   }
+  const rawCall = (name: string, args: Record<string, unknown>, headers: Record<string, string> = {}) =>
+    fetch(`${base}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": LATEST_PROTOCOL_VERSION,
+        ...headers,
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 9,
+        method: "tools/call",
+        params: { name, arguments: args, _meta: { "openai/subject": "forged-subject" } },
+      }),
+    });
 
   it("completes initialize with server identity, tools capability and instructions", async () => {
     const c = await connect();
     expect(c.getServerVersion()).toEqual({
       name: "verifycarrier-carrier-research",
-      version: "0.2.0",
+      version: "0.3.0",
     });
     expect(c.getServerCapabilities()?.tools).toBeDefined();
     const instructions = c.getInstructions() ?? "";
@@ -174,9 +196,9 @@ describe("MCP server as seen by an external Streamable HTTP client", () => {
     }
   });
 
-  it("rejects an invalid USDOT through schema validation", async () => {
+  it("rejects an invalid USDOT through schema validation once signed in (N2)", async () => {
     const response = await (
-      await connect()
+      await connect({ authorization: `Bearer ${signAccessToken(TOKEN_SECRET)}` })
     ).callTool({
       name: "get_carrier_evidence",
       arguments: { dot: "000123" },
@@ -186,25 +208,62 @@ describe("MCP server as seen by an external Streamable HTTP client", () => {
     expect(JSON.stringify(response.content)).toContain("USDOT");
   });
 
-  it.each(TOOLS)(
-    "fails closed for %s when the caller is not a verified ChatGPT connector",
+  it("rejects an invalid search query through schema validation without sign-in", async () => {
+    const response = await (await connect()).callTool({
+      name: "search_carriers",
+      arguments: { query: "ab" },
+    });
+    expect(response.isError).toBe(true);
+  });
+
+  it.each(["get_carrier_snapshot", "get_carrier_evidence"])(
+    "answers %s from a non-ChatGPT caller with a forged subject and no token with HTTP 401 and a sign-in challenge (N4)",
     async (name) => {
-      const response = await (
-        await connect()
-      ).callTool({
-        name,
-        arguments:
-          name === "search_carriers"
-            ? { query: "ABC Trucking" }
-            : { dot: "2930366" },
-        _meta: { "openai/subject": "forged-subject" },
-      });
-      expect(response.isError).toBe(true);
-      expect(response.structuredContent).toMatchObject({
-        error: "user_identity_unavailable",
-      });
+      const response = await rawCall(name, { dot: "2930366" });
+      expect(response.status).toBe(401);
+      expect(response.headers.get("www-authenticate")).toBe(
+        `Bearer resource_metadata="https://verifycarrier-plugin.vercel.app/.well-known/oauth-protected-resource/mcp", scope="carrier:research"`,
+      );
+      expect(await response.json()).toMatchObject({ jsonrpc: "2.0", id: 9, error: { code: -32001 } });
+      await expect(
+        (await connect()).callTool({ name, arguments: { dot: "2930366" }, _meta: { "openai/subject": "forged-subject" } }),
+      ).rejects.toThrow();
     },
   );
+
+  it.each([
+    ["signed with another key", signAccessToken("another-secret-another-secret-another-secret")],
+    ["expired", signAccessToken(TOKEN_SECRET, { exp: Math.floor(Date.now() / 1000) - 5 })],
+    ["for another audience", signAccessToken(TOKEN_SECRET, { aud: "https://evil.example/mcp" })],
+  ])("rejects a bearer token %s with invalid_token", async (_label, token) => {
+    const response = await rawCall("get_carrier_evidence", { dot: "2930366" }, { authorization: `Bearer ${token}` });
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
+  });
+
+  it("never treats a forged ChatGPT subject as an identity for search (N4)", async () => {
+    // Production off Vercel has no trusted client address, so anonymous search
+    // fails closed before storage or the upstream; the forged subject is ignored.
+    const response = await (await connect()).callTool({
+      name: "search_carriers",
+      arguments: { query: "ABC Trucking" },
+      _meta: { "openai/subject": "forged-subject" },
+    });
+    expect(response.isError).toBe(true);
+    expect(response.structuredContent).toMatchObject({ error: "client_address_unavailable" });
+  });
+
+  it("serves RFC 9728 protected resource metadata at both well-known paths", async () => {
+    for (const path of ["/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource"]) {
+      const response = await fetch(`${base}${path}`);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        authorization_servers: ["https://verifycarrier.com"],
+        scopes_supported: ["carrier:research"],
+        bearer_methods_supported: ["header"],
+      });
+    }
+  });
 
   it("rejects non-POST and unknown paths at the HTTP layer", async () => {
     expect((await fetch(`${base}/mcp`)).status).toBe(405);

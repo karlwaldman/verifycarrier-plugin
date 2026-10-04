@@ -15,6 +15,8 @@ import {
 } from "./allowances.js";
 import { opaqueHash, subjectHash } from "./identity.js";
 import { config } from "./config.js";
+import { anonymousBucket, type CallerContext } from "./oauth.js";
+import { ANTHROPIC_SEARCH_BURST } from "./allowances.js";
 
 const Dot = z
   .string()
@@ -25,15 +27,16 @@ const Dot = z
 function result(structuredContent: Record<string, unknown>, text: string) {
   return { structuredContent, content: [{ type: "text" as const, text }] };
 }
-function failure(error: unknown) {
+const watchUrl = (source: string) =>
+  `https://verifycarrier.com/carrier-monitoring?source=${source}`;
+function failure(error: unknown, source = "openai_plugin") {
   if (error instanceof AllowanceError)
     return {
       isError: true,
       structuredContent: {
         error: error.code,
         ...(error.retryAt ? { retry_at: error.retryAt } : {}),
-        carrier_watch_url:
-          "https://verifycarrier.com/carrier-monitoring?source=openai_plugin",
+        carrier_watch_url: watchUrl(source),
       },
       content: [{ type: "text" as const, text: error.message }],
     };
@@ -58,22 +61,50 @@ function failure(error: unknown) {
   };
 }
 export function createServer(
-  context: { trustedClient?: boolean; store?: AllowanceStore } = {},
+  context: Partial<CallerContext> & { store?: AllowanceStore } = {},
 ) {
   const server = new McpServer(
     { name: "verifycarrier-carrier-research", version: config.pluginVersion },
     {
       instructions:
-        "Resolve carrier identity before interpreting evidence. One successful carrier lookup is free every rolling seven days. Snapshot and evidence share this allowance; retries for the same carrier return the saved, dated result. Distinguish unavailable/partial sources from negative findings. Never make the broker's approval decision or call a carrier safe/unsafe.",
+        "Resolve carrier identity before interpreting evidence. Each user has one successful carrier lookup every rolling seven days. Snapshot and evidence share this allowance; retries for the same carrier return the saved, dated result. Distinguish unavailable/partial sources from negative findings. Never make the broker's approval decision or call a carrier safe/unsafe.",
     },
   );
   const getStore = () => context.store ?? allowanceStore();
+  // ChatGPT callers keep their original identity, links and telemetry. Other
+  // callers are a signed-in VerifyCarrier account (OAuth) or anonymous search.
+  const chatgpt = context.trustedClient === true && !context.oauthUser;
+  const source = chatgpt ? "openai_plugin" : "claude_connector";
+  const surface = chatgpt
+    ? {}
+    : { client_surface: context.oauthUser ? "oauth" : "anonymous" };
+  /** Subject for lookups: the token's account, else the (unchanged) ChatGPT subject check. */
+  const lookupSubject = (meta: Record<string, unknown> | undefined) =>
+    context.oauthUser
+      ? opaqueHash("vc_user", context.oauthUser)
+      : subjectHash(meta, context.trustedClient === true);
+  /** Search: account or ChatGPT subject when present, else an anonymous bucket keyed on the network address. */
+  async function reserveSearch(meta: Record<string, unknown> | undefined) {
+    if (context.oauthUser || context.trustedClient === true)
+      return getStore().reserveSearch(lookupSubject(meta));
+    if (!context.clientAddress)
+      throw new AllowanceError(
+        "client_address_unavailable",
+        "Carrier search is temporarily unavailable. Please try again later.",
+      );
+    const bucket = anonymousBucket(context.clientAddress);
+    await getStore().reserveAnonymousSearch(
+      opaqueHash("anon", bucket),
+      opaqueHash("anon", "daily"),
+      bucket === "anthropic" ? ANTHROPIC_SEARCH_BURST : 10,
+    );
+  }
   server.registerTool(
     "search_carriers",
     {
       title: "Search US motor carriers",
       description:
-        "Find carriers by legal or DBA name before using your weekly lookup. Searching does not consume the weekly allowance and is limited to ten requests per minute.",
+        "Find US motor carriers by legal or DBA name and return candidate identities (name, USDOT, location). Use it to resolve which carrier the user means before a snapshot or evidence lookup. Does not count against the weekly lookup allowance; rate limited.",
       inputSchema: {
         query: z.string().min(3).max(120),
         limit: z.number().int().min(1).max(10).default(5),
@@ -88,11 +119,7 @@ export function createServer(
       const task = randomUUID(),
         start = Date.now();
       try {
-        const subject = subjectHash(
-          extra._meta,
-          context.trustedClient === true,
-        );
-        await getStore().reserveSearch(subject);
+        await reserveSearch(extra._meta);
         const data = await searchCarriers(query, limit);
         await emitOperationalEvent("plugin_tool_completed", {
           tool: "search_carriers",
@@ -100,6 +127,7 @@ export function createServer(
           duration_ms: Date.now() - start,
           result_count: data?.count ?? 0,
           task_id: task,
+          ...surface,
         });
         return result(
           data,
@@ -111,8 +139,9 @@ export function createServer(
           outcome: "failed",
           duration_ms: Date.now() - start,
           task_id: task,
+          ...surface,
         });
-        return failure(error);
+        return failure(error, source);
       }
     },
   );
@@ -128,7 +157,9 @@ export function createServer(
             ? "Get carrier snapshot"
             : "Research carrier evidence",
         description:
-          "Use your one free carrier lookup every rolling seven days to retrieve a factual public summary. Snapshot and evidence share one allowance. A repeat for the same carrier replays the saved result without a new lookup; detailed records and continuous monitoring remain in VerifyCarrier.",
+          tool === "get_carrier_snapshot"
+            ? "Retrieve a concise, source-attributed public summary of one US motor carrier by USDOT number: identity, authority, safety, insurance availability, UCC history counts and source availability. Uses the user's weekly lookup (one carrier per rolling seven days, shared with get_carrier_evidence); repeating the same carrier returns the saved, dated result."
+            : "Retrieve curated, source-attributed public evidence for one US motor carrier by USDOT number, including which sources were unavailable. Uses the user's weekly lookup (one carrier per rolling seven days, shared with get_carrier_snapshot); repeating the same carrier returns the saved, dated result.",
         inputSchema: { dot: Dot },
         annotations: {
           readOnlyHint: true,
@@ -140,7 +171,7 @@ export function createServer(
         const start = Date.now();
         let subject: string | undefined, reservationId: string | undefined;
         try {
-          subject = subjectHash(extra._meta, context.trustedClient === true);
+          subject = lookupSubject(extra._meta);
           const store = getStore();
           const reservation = await store.reserveResearch(
             subject,
@@ -174,8 +205,7 @@ export function createServer(
           const researchId = randomUUID();
           const exposed = {
             ...publicEvidence(evidence),
-            carrier_watch_url:
-              "https://verifycarrier.com/carrier-monitoring?source=openai_plugin",
+            carrier_watch_url: watchUrl(source),
           };
           await store.complete(subject, reservationId, exposed);
           reservationId = undefined;
@@ -184,6 +214,7 @@ export function createServer(
             outcome: evidence.status === "available" ? "available" : "partial",
             duration_ms: Date.now() - start,
             research_id: researchId,
+            ...surface,
           });
           return result(
             exposed,
@@ -194,7 +225,7 @@ export function createServer(
             await getStore()
               .release(subject, reservationId)
               .catch(() => undefined);
-          return failure(error);
+          return failure(error, source);
         }
       },
     );

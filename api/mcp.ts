@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createServer } from "../src/server.js";
-import { trustedChatGPT } from "../src/identity.js";
+import { gate } from "../src/oauth.js";
 
 export const config = { maxDuration: 60 };
 
@@ -22,10 +22,15 @@ export default async function handler(
     sessionIdGenerator: undefined,
   });
   try {
-    const body = req.body as { method?: string } | undefined;
-    const trustedClient =
-      body?.method === "tools/call" ? await trustedChatGPT(req) : false;
-    await createServer({ trustedClient }).connect(transport);
+    // Identity is decided before the SDK runs: only an HTTP 401 starts
+    // Claude's sign-in. ChatGPT callers take the unchanged origin check.
+    const decision = await gate(req, req.body);
+    if (decision.kind === "reject") {
+      for (const [name, value] of Object.entries(decision.headers))
+        res.setHeader(name, value);
+      return res.status(decision.status).json(decision.body);
+    }
+    await createServer(decision.context).connect(transport);
     await transport.handleRequest(req, res, req.body);
   } catch {
     if (!res.headersSent)

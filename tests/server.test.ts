@@ -25,6 +25,7 @@ describe("MCP weekly research flow", () => {
     complete: ReturnType<typeof vi.fn>;
     release: ReturnType<typeof vi.fn>;
     reserveSearch: ReturnType<typeof vi.fn>;
+    reserveAnonymousSearch: ReturnType<typeof vi.fn>;
   };
   const meta = { "openai/subject": "host-user", "openai/session": "chat-one" };
   const evidence = {
@@ -67,6 +68,7 @@ describe("MCP weekly research flow", () => {
       complete: vi.fn().mockResolvedValue(undefined),
       release: vi.fn().mockResolvedValue(undefined),
       reserveSearch: vi.fn().mockResolvedValue(undefined),
+      reserveAnonymousSearch: vi.fn().mockResolvedValue(undefined),
       budget: vi.fn(),
     };
     upstream.evidence.mockResolvedValue(evidence);

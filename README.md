@@ -1,6 +1,9 @@
 # VerifyCarrier Carrier Research Plugin
 
-Read-only OpenAI/Codex plugin for source-attributed US motor-carrier research powered by VerifyCarrier.
+Read-only MCP server for source-attributed US motor-carrier research powered by VerifyCarrier, used as an OpenAI/Codex plugin and as a Claude connector.
+
+- ChatGPT: identity from the host-provided `openai/subject` on verified ChatGPT connector traffic.
+- Claude: search without sign-in; single-carrier lookups require a VerifyCarrier OAuth sign-in (see [Claude connector](docs/weekly-allowance.md#claude-connector-since-030)). Public guide: https://verifycarrier.com/plugin.
 
 ## V1 goals
 
@@ -14,7 +17,7 @@ Read-only OpenAI/Codex plugin for source-attributed US motor-carrier research po
 ## Architecture
 
 ```
-ChatGPT / Codex
+ChatGPT / Codex / Claude
       |
       | Streamable HTTP MCP
       v
