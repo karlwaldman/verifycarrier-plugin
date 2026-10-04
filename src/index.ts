@@ -2,11 +2,14 @@ import http from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { config } from "./config.js";
 import { createServer } from "./server.js";
-import { trustedChatGPT } from "./identity.js";
+import { gate } from "./oauth.js";
 import quotaHandler from "../api/quota.js";
+import protectedResourceHandler from "../api/protected-resource.js";
 
 const server = http.createServer(async (req, res) => {
   if (req.url === "/api/quota") return quotaHandler(req, res);
+  if (req.url?.startsWith("/.well-known/oauth-protected-resource"))
+    return protectedResourceHandler(req, res);
   if (req.url === "/health") {
     res.writeHead(200, { "content-type": "application/json" });
     return res.end(JSON.stringify({ ok: true, version: config.pluginVersion }));
@@ -42,9 +45,13 @@ const server = http.createServer(async (req, res) => {
       res.end("invalid JSON");
       return;
     }
-    const trustedClient =
-      body?.method === "tools/call" ? await trustedChatGPT(req) : false;
-    await createServer({ trustedClient }).connect(transport);
+    const decision = await gate(req, body);
+    if (decision.kind === "reject") {
+      res.writeHead(decision.status, decision.headers);
+      res.end(JSON.stringify(decision.body));
+      return;
+    }
+    await createServer(decision.context).connect(transport);
     await transport.handleRequest(req, res, body);
   } catch {
     if (!res.headersSent) {

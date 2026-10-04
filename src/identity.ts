@@ -79,7 +79,15 @@ export function subjectHash(
     );
   return opaqueHash("subject", subject);
 }
-export function opaqueHash(kind: "subject" | "carrier", value: string): string {
+/**
+ * HMAC identifiers. Kinds are separate namespaces: a ChatGPT subject
+ * ("subject"), a VerifyCarrier account from an OAuth token ("vc_user") and an
+ * anonymous search bucket ("anon") can never collide with each other.
+ */
+export function opaqueHash(
+  kind: "subject" | "carrier" | "vc_user" | "anon",
+  value: string,
+): string {
   const secret = process.env.PLUGIN_IDENTITY_HASH_SECRET;
   if (!secret || secret.length < 32)
     throw new AllowanceError(

@@ -6,5 +6,5 @@ export const config = {
   port: Number(process.env.PORT || 8787),
   telemetryUrl: process.env.PLUGIN_TELEMETRY_URL?.trim() || undefined,
   telemetryToken: process.env.PLUGIN_TELEMETRY_TOKEN?.trim() || undefined,
-  pluginVersion: "0.2.0",
+  pluginVersion: "0.3.0",
 };

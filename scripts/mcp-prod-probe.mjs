@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Read-only probe of a deployed MCP endpoint as an external (non-ChatGPT)
 // client. Usage: node scripts/mcp-prod-probe.mjs [mcp-url]
-// Sends no credentials. Identity-gated tool calls are expected to fail closed
-// before any allowance write or upstream lookup, so this never spends quota.
+// Sends no credentials. Since 0.3.0 single-carrier lookups answer HTTP 401 with
+// a sign-in challenge before any allowance write or upstream lookup; search is
+// open, so P2 spends one anonymous search against the monthly budget.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
@@ -54,30 +55,54 @@ async function call(name, args) {
     text: text.slice(0, 160),
   };
 }
-const gated = (r) => r.isError && r.code === "user_identity_unavailable";
 const show = (r) =>
   `isError=${r.isError} error=${r.code ?? "-"} text="${r.text}"`;
 
-const p1 = await call("get_carrier_evidence", { dot: "2930366" });
+/** Raw tools/call so the HTTP status and WWW-Authenticate header are visible. */
+async function raw(name, args) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2025-06-18",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args, _meta: meta },
+    }),
+  });
+  return {
+    status: response.status,
+    challenge: response.headers.get("www-authenticate") ?? "",
+  };
+}
+const challenged = (r) =>
+  r.status === 401 && /resource_metadata="https?:\/\/[^"]+\/\.well-known\/oauth-protected-resource/.test(r.challenge);
+const showRaw = (r) => `HTTP ${r.status} www-authenticate="${r.challenge}"`;
+
+const p1 = await raw("get_carrier_evidence", { dot: "2930366" });
 record(
-  "P1/P4 get_carrier_evidence 2930366 (external)",
-  "fails closed: user_identity_unavailable",
-  show(p1),
-  gated(p1),
+  "P1/P4 get_carrier_evidence 2930366 (external, no token, forged subject)",
+  "HTTP 401 with resource_metadata sign-in challenge (N4)",
+  showRaw(p1),
+  challenged(p1),
 );
 const p2 = await call("search_carriers", { query: "ABC Trucking" });
 record(
-  "P2 search_carriers 'ABC Trucking' (external)",
-  "fails closed: user_identity_unavailable",
+  "P2 search_carriers 'ABC Trucking' (external, signed out)",
+  "candidate list, or a bounded rate-limit error; never an identity error",
   show(p2),
-  gated(p2),
+  !p2.isError || ["too_many_requests", "anonymous_search_limit", "service_busy"].includes(p2.code),
 );
-const p3 = await call("get_carrier_snapshot", { dot: "123456" });
+const p3 = await raw("get_carrier_snapshot", { dot: "123456" });
 record(
-  "P3 get_carrier_snapshot 123456 (external)",
-  "fails closed: user_identity_unavailable",
-  show(p3),
-  gated(p3),
+  "P3 get_carrier_snapshot 123456 (external, no token)",
+  "HTTP 401 with resource_metadata sign-in challenge (N4)",
+  showRaw(p3),
+  challenged(p3),
 );
 record(
   "N1 no ranking/compare tool exposed",
@@ -85,12 +110,21 @@ record(
   names.join(", "),
   !names.some((n) => /compare|rank|approve|hire/.test(n)),
 );
-const n2 = await call("get_carrier_evidence", { dot: "000123" });
+const n2 = await call("search_carriers", { query: "ab" });
 record(
-  "N2 get_carrier_evidence 000123",
-  "schema validation error mentioning USDOT",
+  "N2 schema validation (search query too short)",
+  "schema validation error before any upstream call",
   show(n2),
-  n2.isError && /USDOT/.test(n2.text),
+  n2.isError,
+);
+const metadataUrl = new URL(`/.well-known/oauth-protected-resource${url.pathname}`, url);
+const prm = await fetch(metadataUrl).then((r) => r.json()).catch(() => null);
+record(
+  "RFC 9728 protected resource metadata",
+  "resource equals this URL; authorization server https://verifycarrier.com",
+  JSON.stringify(prm),
+  prm?.resource === url.href.replace(/\/$/, "") &&
+    prm?.authorization_servers?.[0] === "https://verifycarrier.com",
 );
 
 await client.close();

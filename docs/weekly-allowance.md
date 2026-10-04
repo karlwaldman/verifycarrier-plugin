@@ -34,6 +34,40 @@ References: https://developers.openai.com/plugins/reference,
 https://developers.openai.com/api/docs/guides/ip-addresses,
 https://vercel.com/docs/headers/request-headers.
 
+## Claude connector (since 0.3.0)
+
+Claude has no host-provided user identity, and its hosted apps all call from
+Anthropic's egress range `160.79.104.0/21`, so an IP cannot stand in for a user.
+Claude callers use Anthropic's lazy-authentication pattern instead:
+
+- `search_carriers` needs no sign-in. Signed-out searches share one
+  per-minute bucket per network address (Anthropic's whole range is one bucket,
+  20/minute; other addresses 10/minute) and one global cap per UTC day
+  (`PLUGIN_ANON_SEARCH_DAILY`, default 100). They also count against the
+  monthly upstream budget. Both counters live in the existing `subjects` table
+  under HMAC keys, so no schema change is required.
+- `get_carrier_snapshot` / `get_carrier_evidence` from a non-ChatGPT caller
+  without a valid VerifyCarrier access token get HTTP 401 with
+  `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource/mcp"`
+  before the MCP SDK runs. Claude then signs the user in at
+  https://verifycarrier.com (OAuth 2.1, PKCE S256) and retries with a bearer.
+- Tokens are HS256 `at+jwt` signed with `MCP_OAUTH_TOKEN_SECRET`, shared with
+  the authorization server. The plugin checks signature, `iss`, `aud` (this MCP
+  URL or a configured alias), `scope=carrier:research`, `exp` and `iat`. The
+  token's `sub` (VerifyCarrier account number) becomes the allowance subject
+  `HMAC("vc_user:<sub>")`, a separate namespace from ChatGPT subjects, so each
+  VerifyCarrier account gets its own weekly lookup.
+- Order in the HTTP handler: valid bearer, else the unchanged ChatGPT origin
+  check, else 401 (lookups) or anonymous (search). ChatGPT requests carry no
+  bearer and take exactly the 0.2.0 path. A forged `openai/subject` from any
+  other caller is never used as an identity.
+- Revocation: access tokens live 15 minutes and are not introspected, so a
+  revoked grant stops at the next refresh (at most 15 minutes).
+
+References: https://claude.com/docs/connectors/building/authentication,
+https://claude.com/docs/connectors/building/lazy-authentication,
+https://platform.claude.com/docs/en/api/ip-addresses.
+
 ## Server-only configuration
 
 | Variable | Destination | Purpose |
@@ -43,6 +77,11 @@ https://vercel.com/docs/headers/request-headers.
 | `PLUGIN_DATABASE_URL` | Vercel production Secret | Dedicated PostgreSQL role restricted to `verifycarrier_plugin` schema |
 | `PLUGIN_IDENTITY_HASH_SECRET` | Vercel production Secret | Stable random secret, at least 32 characters, for HMAC identifiers |
 | `PLUGIN_MONITOR_TOKEN` | Vercel production Secret and GitHub Actions secret | Read only aggregate budget status |
+| `MCP_OAUTH_TOKEN_SECRET` | Vercel production Secret (same value as the main app's) | Verifies VerifyCarrier access tokens; 32+ characters. Missing: lookups from Claude answer 503, ChatGPT unaffected |
+| `MCP_RESOURCE_URL` | Vercel production Config | Canonical MCP URL, default `https://verifycarrier-plugin.vercel.app/mcp`; set to `https://mcp.verifycarrier.com/mcp` after the custom domain is live |
+| `MCP_RESOURCE_ALIASES` | Vercel production Config | Comma-separated old URLs still accepted as token audience during a domain move |
+| `MCP_OAUTH_ISSUER` | Vercel production Config (optional) | Authorization server issuer, default `https://verifycarrier.com` |
+| `PLUGIN_ANON_SEARCH_DAILY` | Vercel production Config (optional) | Signed-out searches per UTC day across all callers, default 100 |
 
 Use independent preview database credentials, hash secret and monitor token.
 Never expose any secret through `NEXT_PUBLIC_` variables, command arguments,
@@ -85,7 +124,10 @@ failures, expiry fencing, malformed 200s, public filtering, identity and alerts.
 
 After release, initialize `/mcp` and list tools: expect only search, snapshot and
 evidence. A direct HTTP caller forging `_meta.openai/subject` or a forwarded IP
-must get `user_identity_unavailable` with no upstream use. From ChatGPT, research
+must get HTTP 401 with a `resource_metadata` challenge on snapshot/evidence
+(0.3.0+; `user_identity_unavailable` before) with no upstream use, and on search
+is treated as anonymous, never as the forged subject
+(`node scripts/mcp-prod-probe.mjs`). From ChatGPT, research
 USDOT 198, replay through the other research tool, then request another DOT:
 expect one upstream lookup, an identical saved public result on replay, and a
 weekly-limit result with `retry_at` on the second carrier. A separate ChatGPT

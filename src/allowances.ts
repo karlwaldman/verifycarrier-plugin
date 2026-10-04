@@ -6,6 +6,12 @@ export const MONTHLY_LIMIT = 10000;
 const RESERVATION_MS = 90000;
 const USER_BURST = 10;
 const GLOBAL_BURST = 60;
+/** Anonymous (signed-out) search: shared Anthropic egress bucket per minute, and all anonymous searches per UTC day. */
+export const ANTHROPIC_SEARCH_BURST = 20;
+export function anonymousDailyLimit(): number {
+  const value = Number(process.env.PLUGIN_ANON_SEARCH_DAILY);
+  return Number.isInteger(value) && value >= 0 && value <= 5000 ? value : 100;
+}
 export type PublicResult = Record<string, unknown>;
 export type Reservation =
   { kind: "reserved"; id: string } | { kind: "replay"; result: PublicResult };
@@ -23,6 +29,7 @@ export interface AllowanceStore {
   complete(subject: string, id: string, result: PublicResult): Promise<void>;
   release(subject: string, id: string): Promise<void>;
   reserveSearch(subject: string): Promise<void>;
+  reserveAnonymousSearch(bucket: string, dailyKey: string, burst: number): Promise<void>;
   budget(): Promise<{ used: number; limit: number; reset_at: string }>;
 }
 type SubjectRow = {
@@ -78,11 +85,12 @@ export class PostgresAllowanceStore implements AllowanceStore {
     subject: string,
     row: SubjectRow,
     now: Date,
+    burstLimit = USER_BURST,
   ) {
     const recent =
       row.request_window &&
       now.getTime() - row.request_window.getTime() < 60000;
-    if (recent && row.requests >= USER_BURST)
+    if (recent && row.requests >= burstLimit)
       throw new AllowanceError(
         "too_many_requests",
         "Please wait a minute before trying again.",
@@ -226,6 +234,46 @@ export class PostgresAllowanceStore implements AllowanceStore {
         now,
       ),
     );
+    if (alert)
+      console.warn(
+        JSON.stringify({ event: "plugin_budget_threshold", ...alert }),
+      );
+  }
+
+  /**
+   * Signed-out search. Uses the existing subjects table (no schema change): the
+   * daily key row counts all anonymous searches per UTC day in its
+   * request_window/requests columns, and the bucket row applies the per-minute
+   * burst. Locks are always taken daily-row first, so concurrent calls cannot
+   * deadlock; any limit hit rolls the whole transaction back.
+   */
+  async reserveAnonymousSearch(bucket: string, dailyKey: string, burst: number) {
+    const limit = anonymousDailyLimit();
+    const alert = await this.transaction(async (client, now) => {
+      const day = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+      );
+      const daily = await this.lockSubject(client, dailyKey);
+      const sameDay = daily.request_window?.getTime() === day.getTime();
+      const used = sameDay ? daily.requests : 0;
+      if (used >= limit)
+        throw new AllowanceError(
+          "anonymous_search_limit",
+          "Signed-out carrier search has reached today's limit. Sign in to VerifyCarrier from a lookup tool, or try again after the reset.",
+          new Date(day.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+        );
+      await client.query(
+        "UPDATE verifycarrier_plugin.subjects SET request_window=$2,requests=$3 WHERE subject_hash=$1",
+        [dailyKey, day, used + 1],
+      );
+      return this.countAttempt(
+        client,
+        bucket,
+        await this.lockSubject(client, bucket),
+        now,
+        burst,
+      );
+    });
     if (alert)
       console.warn(
         JSON.stringify({ event: "plugin_budget_threshold", ...alert }),
