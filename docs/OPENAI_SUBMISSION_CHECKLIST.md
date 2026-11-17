@@ -9,17 +9,17 @@ Source of truth: current OpenAI plugin submission, app-review, plugin-guideline,
 - [x] Streamable HTTP transport
 - [x] Carrier research skill packaged under skills/carrier-research/SKILL.md
 - [x] 5 positive review cases
-- [x] 4 negative review cases
+- [x] 3 negative review cases
 - [x] Release notes
 - [ ] Four required icon assets
 - [ ] Reviewer-accessible demo recording URL
 
 ## Public publisher surfaces
 - [x] Website URL selected: https://verifycarrier.com/carrier-vetting
-- [ ] Support URL deployed: https://verifycarrier.com/support (PR #302)
+- [x] Support URL deployed: https://verifycarrier.com/support (HTTP 200, 2026-11-17)
 - [x] Privacy URL exists: https://verifycarrier.com/privacy
 - [x] Terms URL exists: https://verifycarrier.com/terms
-- [ ] Plugin-specific privacy disclosure deployed
+- [x] Plugin-specific privacy disclosure deployed under the "Claude connector and ChatGPT and Codex plugin" section of https://verifycarrier.com/privacy (2026-11-17)
 
 ## MCP production
 - [x] Public HTTPS deployment
@@ -29,10 +29,11 @@ Source of truth: current OpenAI plugin submission, app-review, plugin-guideline,
 - [x] Internal research/telemetry IDs removed from model-visible output
 - [x] Tools are read-only
 - [x] Dedicated VerifyCarrier service credential configured (sensitive production Vercel variable verified)
-- [ ] MCP initialize tested from external client
-- [ ] tools/list tested from external client
+- [x] MCP initialize tested from external client (production probe, 2026-11-17)
+- [x] tools/list tested from external client (three annotated tools, production probe, 2026-11-17)
+- [x] One signed-in carrier lookup, same-carrier replay, and next-carrier weekly-limit recovery verified from the connected ChatGPT tool (2026-11-17)
 - [ ] All 5 positive cases pass production
-- [ ] All 4 negative/boundary cases pass production
+- [ ] All 3 negative/boundary cases pass production
 - [ ] Current OpenAI portal tool scan passes
 
 ## Tool annotations
