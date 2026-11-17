@@ -52,7 +52,10 @@ Carrier comparisons are excluded from the free marketplace offer.
 
 Set `VERIFYCARRIER_BASE_URL=https://verifycarrier.com`. If the full evidence endpoint remains authenticated, provide a dedicated server-side `VERIFYCARRIER_API_KEY` with the minimum required quota. Never expose this key to clients.
 
-Replace `PLUGIN_HOST` in `mcp.json` after deployment.
+The root `mcp.json` is the plugin's fixed-location MCP configuration. Before
+submission, confirm its URL matches the deployed production endpoint. Keep the
+MCP server declaration out of `plugin.json`, whose fields follow the Agent
+Plugins manifest schema.
 
 ## Experiment
 
