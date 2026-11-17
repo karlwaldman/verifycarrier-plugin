@@ -11,7 +11,7 @@ Source of truth: current OpenAI plugin submission, app-review, plugin-guideline,
 - [x] 5 positive review cases
 - [x] 3 negative review cases
 - [x] Release notes
-- [ ] Four required icon assets
+- [x] Required primary logo and composer icon configured; optional dark-theme fields reuse those assets ([submission field reference](https://developers.openai.com/plugins/deploy/submission#listing-metadata))
 - [ ] Reviewer-accessible demo recording URL
 
 ## Public publisher surfaces
