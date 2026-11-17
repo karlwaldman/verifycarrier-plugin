@@ -101,6 +101,5 @@
       },
       "onboardingSkill": "./skills/carrier-research/SKILL.md"
     }
-  },
-  "mcpServers": "./mcp.json"
+  }
 }
