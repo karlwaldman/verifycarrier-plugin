@@ -104,7 +104,7 @@ export function createServer(
     {
       title: "Search US motor carriers",
       description:
-        "Find US motor carriers by legal or DBA name and return candidate identities (name, USDOT, location). Use it to resolve which carrier the user means before a snapshot or evidence lookup. Does not count against the weekly lookup allowance; rate limited.",
+        "Find US motor carriers by legal or DBA name and return candidate identities (name, USDOT, location). Send the company name alone as query; if the user gives a city or state, compare it with returned locations instead of appending it to the name. If the requested location is absent from a truncated list, retry with limit 10 and leave identity unresolved if still absent. Use this before a snapshot or evidence lookup. Does not count against the weekly lookup allowance; rate limited.",
       inputSchema: {
         query: z.string().min(3).max(120),
         limit: z.number().int().min(1).max(10).default(5),

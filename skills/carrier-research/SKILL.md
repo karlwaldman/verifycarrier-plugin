@@ -5,7 +5,7 @@ description: Research, verify, or compare US motor carriers when a user provides
 
 Use the VerifyCarrier MCP tools for live carrier evidence.
 
-1. Resolve identity before interpreting evidence. If the user gives only a company name, call `search_carriers`. If multiple plausible matches remain, show the distinguishing legal name, location, DOT/MC identifiers and ask the user which carrier they mean.
+1. Resolve identity before interpreting evidence. For a company name, call `search_carriers` with the name alone. If the user also gives a city or state, compare it with the returned locations; do not append location words to the name query. If a truncated result has no requested-location match, retry with `limit: 10`. If multiple plausible matches remain, show the distinguishing legal name, location, DOT/MC identifiers and ask the user which carrier they mean. If no match appears, say the identity is unresolved.
 2. For a specific carrier, call `get_carrier_evidence`. Use `get_carrier_snapshot` only when the user asks for a quick/basic check.
 3. Treat `unavailable`, `partial`, and `not_found` as distinct outcomes. Never turn an upstream outage or unavailable source into "no problems found."
 4. Report source freshness/availability when returned. Distinguish factual records from interpretation.
