@@ -1,17 +1,58 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "builds": [
-    { "src": "api/health.ts", "use": "@vercel/node" },
-    { "src": "api/quota.ts", "use": "@vercel/node" },
-    { "src": "api/protected-resource.ts", "use": "@vercel/node" },
-    { "src": "api/mcp.ts", "use": "@vercel/node", "config": { "maxDuration": 60 } }
+    {
+      "src": "api/health.ts",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "api/quota.ts",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "api/protected-resource.ts",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "api/openai-apps-challenge.ts",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "api/mcp.ts",
+      "use": "@vercel/node",
+      "config": {
+        "maxDuration": 60
+      }
+    }
   ],
   "routes": [
-    { "src": "/.well-known/oauth-protected-resource(/.*)?", "dest": "/api/protected-resource.ts" },
-    { "src": "/api/quota", "dest": "/api/quota.ts" },
-    { "src": "/health", "dest": "/api/health.ts" },
-    { "src": "/mcp", "dest": "/api/mcp.ts" },
-    { "src": "/api/health", "dest": "/api/health.ts" },
-    { "src": "/api/mcp", "dest": "/api/mcp.ts" }
+    {
+      "src": "/.well-known/openai-apps-challenge",
+      "dest": "/api/openai-apps-challenge.ts"
+    },
+    {
+      "src": "/.well-known/oauth-protected-resource(/.*)?",
+      "dest": "/api/protected-resource.ts"
+    },
+    {
+      "src": "/api/quota",
+      "dest": "/api/quota.ts"
+    },
+    {
+      "src": "/health",
+      "dest": "/api/health.ts"
+    },
+    {
+      "src": "/mcp",
+      "dest": "/api/mcp.ts"
+    },
+    {
+      "src": "/api/health",
+      "dest": "/api/health.ts"
+    },
+    {
+      "src": "/api/mcp",
+      "dest": "/api/mcp.ts"
+    }
   ]
 }
