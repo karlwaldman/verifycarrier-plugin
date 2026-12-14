@@ -1,0 +1,21 @@
+{
+  "name": "verifycarrier-mcp",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-14",
+  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
+  "workers_dev": false,
+  "placement": {
+    "mode": "smart"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "CLOUDFLARE_WORKERS": "true",
+    "MCP_RESOURCE_URL": "https://mcp.verifycarrier.com/mcp",
+    "MCP_RESOURCE_ALIASES": "https://verifycarrier-plugin.vercel.app/mcp"
+  },
+  "routes": [
+    { "pattern": "mcp.verifycarrier.com", "custom_domain": true }
+  ]
+}

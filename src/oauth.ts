@@ -123,6 +123,10 @@ type Request = {
 
 /** Caller's network address: Vercel's edge-overwritten header only; loopback during local development. */
 export function clientAddress(req: Request): string | null {
+  if (process.env.CLOUDFLARE_WORKERS === "true") {
+    const ip = req.headers["cf-connecting-ip"];
+    return typeof ip === "string" && !ip.includes(",") && ip.trim() ? ip.trim() : null;
+  }
   if (process.env.VERCEL === "1") {
     const ip = req.headers["x-vercel-forwarded-for"];
     return typeof ip === "string" && !ip.includes(",") && ip.trim() ? ip.trim() : null;
