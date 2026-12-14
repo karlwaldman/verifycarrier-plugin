@@ -1,0 +1,76 @@
+name: Deploy to Cloudflare Workers
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build & Deploy VerifyCarrier MCP Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check Cloudflare credentials configured
+        id: cf-check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CF_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN secret not set yet; skipping automated deploy."
+          fi
+
+      - name: Checkout repository
+        if: steps.cf-check.outputs.configured == 'true'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        if: steps.cf-check.outputs.configured == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          run_install: false
+
+      - name: Set up Node.js
+        if: steps.cf-check.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        if: steps.cf-check.outputs.configured == 'true'
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Type-check and build
+        if: steps.cf-check.outputs.configured == 'true'
+        run: pnpm run build
+
+      - name: Deploy to Cloudflare Workers
+        if: steps.cf-check.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'fad68799311b3ae4dbc044750cb7f701' }}
+          NODE_OPTIONS: "--dns-result-order=ipv4first"
+          WRANGLER_HIDE_BANNER: "true"
+        run: pnpm exec wrangler deploy
+
+      - name: Live health check
+        if: steps.cf-check.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "https://mcp.verifycarrier.com/health")
+          echo "$code https://mcp.verifycarrier.com/health"
+          test "$code" -eq 200
