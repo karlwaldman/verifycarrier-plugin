@@ -118,7 +118,7 @@ export default {
       const lazyStore = new Proxy({} as ReturnType<typeof createRequestAllowanceStore>["store"], {
         get(_target, prop) {
           reqStore ??= createRequestAllowanceStore();
-          const val = (reqStore.store as Record<PropertyKey, unknown>)[prop];
+          const val = (reqStore.store as unknown as Record<PropertyKey, unknown>)[prop];
           return typeof val === "function" ? val.bind(reqStore.store) : val;
         },
       });
