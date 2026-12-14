@@ -51,7 +51,12 @@ export async function trustedChatGPT(req: {
   headers: IncomingMessage["headers"];
   socket: Pick<IncomingMessage["socket"], "remoteAddress">;
 }): Promise<boolean> {
-  // Vercel overwrites this header. Never trust forwarded headers on other hosts.
+  // Cloudflare Workers and Vercel overwrite these edge client-IP headers.
+  if (process.env.CLOUDFLARE_WORKERS === "true") {
+    const ip = req.headers["cf-connecting-ip"];
+    if (typeof ip !== "string" || ip.includes(",")) return false;
+    return matchesCidr(ip.trim(), await connectorRanges());
+  }
   if (process.env.VERCEL === "1") {
     const ip = req.headers["x-vercel-forwarded-for"];
     if (typeof ip !== "string" || ip.includes(",")) return false;

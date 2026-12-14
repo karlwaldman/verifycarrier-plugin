@@ -292,6 +292,28 @@ export class PostgresAllowanceStore implements AllowanceStore {
   }
 }
 
+export function createRequestAllowanceStore(): {
+  store: AllowanceStore;
+  close: () => Promise<void>;
+} {
+  const url = process.env.PLUGIN_DATABASE_URL;
+  if (!url)
+    throw new AllowanceError(
+      "plugin_not_configured",
+      "Free carrier research is temporarily unavailable. Please try again later.",
+    );
+  const pool = new pg.Pool({
+    connectionString: url,
+    max: 1,
+    connectionTimeoutMillis: 5000,
+    idleTimeoutMillis: 1000,
+  });
+  return {
+    store: new PostgresAllowanceStore(pool),
+    close: () => pool.end().catch(() => undefined),
+  };
+}
+
 let store: PostgresAllowanceStore | undefined;
 export function allowanceStore(): AllowanceStore {
   if (store) return store;
