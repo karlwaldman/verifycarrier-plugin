@@ -14,7 +14,19 @@ function headersToRecord(headers: Headers): Record<string, string> {
 }
 
 export default {
-  async fetch(request: Request): Promise<Response> {
+  async fetch(
+    request: Request,
+    env?: { HYPERDRIVE?: { connectionString?: string } },
+  ): Promise<Response> {
+    if (
+      env?.HYPERDRIVE &&
+      typeof env.HYPERDRIVE.connectionString === "string" &&
+      env.HYPERDRIVE.connectionString.length > 0
+    ) {
+      (
+        globalThis as { __VC_PLUGIN_HYPERDRIVE_URL__?: string }
+      ).__VC_PLUGIN_HYPERDRIVE_URL__ = env.HYPERDRIVE.connectionString;
+    }
     const url = new URL(request.url);
     const path = url.pathname;
 
