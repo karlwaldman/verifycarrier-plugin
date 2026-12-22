@@ -10,6 +10,12 @@
   "observability": {
     "enabled": true
   },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "d56318b5390e411d9aea345096e76204"
+    }
+  ],
   "vars": {
     "CLOUDFLARE_WORKERS": "true",
     "MCP_RESOURCE_URL": "https://mcp.verifycarrier.com/mcp",

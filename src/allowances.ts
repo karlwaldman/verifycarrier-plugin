@@ -292,11 +292,18 @@ export class PostgresAllowanceStore implements AllowanceStore {
   }
 }
 
+function resolvePluginDatabaseUrl(): string | undefined {
+  const hd = (globalThis as { __VC_PLUGIN_HYPERDRIVE_URL__?: unknown })
+    .__VC_PLUGIN_HYPERDRIVE_URL__;
+  if (typeof hd === "string" && hd.length > 0) return hd;
+  return process.env.PLUGIN_DATABASE_URL;
+}
+
 export function createRequestAllowanceStore(): {
   store: AllowanceStore;
   close: () => Promise<void>;
 } {
-  const url = process.env.PLUGIN_DATABASE_URL;
+  const url = resolvePluginDatabaseUrl();
   if (!url)
     throw new AllowanceError(
       "plugin_not_configured",
@@ -317,7 +324,7 @@ export function createRequestAllowanceStore(): {
 let store: PostgresAllowanceStore | undefined;
 export function allowanceStore(): AllowanceStore {
   if (store) return store;
-  const url = process.env.PLUGIN_DATABASE_URL;
+  const url = resolvePluginDatabaseUrl();
   if (!url)
     throw new AllowanceError(
       "plugin_not_configured",
