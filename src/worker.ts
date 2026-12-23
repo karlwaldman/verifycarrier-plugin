@@ -4,6 +4,12 @@ import { config } from "./config.js";
 import { createServer } from "./server.js";
 import { gate, protectedResourceMetadata } from "./oauth.js";
 import { createRequestAllowanceStore } from "./allowances.js";
+import {
+  MCP_ALLOW_HEADER,
+  MCP_DISCOVERY_HEADERS,
+  MCP_OPTIONS_HEADERS,
+  mcpDiscoveryMetadata,
+} from "./discovery.js";
 
 function headersToRecord(headers: Headers): Record<string, string> {
   const out: Record<string, string> = {};
@@ -100,10 +106,25 @@ export default {
     }
 
     if (path === "/mcp" || path === "/api/mcp") {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: MCP_OPTIONS_HEADERS });
+      }
+      if (request.method === "GET") {
+        return Response.json(mcpDiscoveryMetadata(), {
+          status: 200,
+          headers: MCP_DISCOVERY_HEADERS,
+        });
+      }
+      if (request.method === "HEAD") {
+        return new Response(null, {
+          status: 200,
+          headers: MCP_DISCOVERY_HEADERS,
+        });
+      }
       if (request.method !== "POST") {
         return Response.json(
           { error: "method_not_allowed" },
-          { status: 405, headers: { Allow: "POST" } },
+          { status: 405, headers: { Allow: MCP_ALLOW_HEADER } },
         );
       }
       let body: unknown;
