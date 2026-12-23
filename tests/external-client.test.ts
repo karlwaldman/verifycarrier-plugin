@@ -265,8 +265,40 @@ describe("MCP server as seen by an external Streamable HTTP client", () => {
     }
   });
 
-  it("rejects non-POST and unknown paths at the HTTP layer", async () => {
-    expect((await fetch(`${base}/mcp`)).status).toBe(405);
+  it("serves JSON discovery metadata on GET and HEAD /mcp, handles OPTIONS, and rejects unsupported methods and unknown paths", async () => {
+    const getRes = await fetch(`${base}/mcp`);
+    expect(getRes.status).toBe(200);
+    expect(getRes.headers.get("content-type")).toContain("application/json");
+    expect(getRes.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(getRes.headers.get("allow")).toBe("GET, HEAD, POST, OPTIONS");
+    expect(await getRes.json()).toMatchObject({
+      name: "verifycarrier-carrier-research",
+      transport: "streamable-http",
+      endpoint: "https://mcp.verifycarrier.com/mcp",
+      method: "POST",
+      agent_card: "https://verifycarrier.com/.well-known/agent.json",
+      docs: "https://verifycarrier.com/plugin",
+      tools: TOOLS,
+    });
+
+    const headRes = await fetch(`${base}/mcp`, { method: "HEAD" });
+    expect(headRes.status).toBe(200);
+    expect(headRes.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(headRes.headers.get("allow")).toBe("GET, HEAD, POST, OPTIONS");
+    expect(await headRes.text()).toBe("");
+
+    const optRes = await fetch(`${base}/mcp`, { method: "OPTIONS" });
+    expect(optRes.status).toBe(204);
+    expect(optRes.headers.get("allow")).toBe("GET, HEAD, POST, OPTIONS");
+
+    for (const method of ["PUT", "DELETE", "PATCH"]) {
+      const badRes = await fetch(`${base}/mcp`, { method });
+      expect(badRes.status, method).toBe(405);
+      expect(badRes.headers.get("allow"), method).toBe(
+        "GET, HEAD, POST, OPTIONS",
+      );
+    }
+
     expect((await fetch(`${base}/nope`)).status).toBe(404);
   });
 });

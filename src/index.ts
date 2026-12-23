@@ -3,6 +3,12 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { config } from "./config.js";
 import { createServer } from "./server.js";
 import { gate } from "./oauth.js";
+import {
+  MCP_ALLOW_HEADER,
+  MCP_DISCOVERY_HEADERS,
+  MCP_OPTIONS_HEADERS,
+  mcpDiscoveryMetadata,
+} from "./discovery.js";
 import quotaHandler from "../api/quota.js";
 import protectedResourceHandler from "../api/protected-resource.js";
 
@@ -18,9 +24,24 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404);
     return res.end("not found");
   }
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, MCP_OPTIONS_HEADERS);
+    return res.end();
+  }
+  if (req.method === "GET") {
+    res.writeHead(200, MCP_DISCOVERY_HEADERS);
+    return res.end(JSON.stringify(mcpDiscoveryMetadata()));
+  }
+  if (req.method === "HEAD") {
+    res.writeHead(200, MCP_DISCOVERY_HEADERS);
+    return res.end();
+  }
   if (req.method !== "POST") {
-    res.writeHead(405, { Allow: "POST" });
-    return res.end("method not allowed");
+    res.writeHead(405, {
+      "Content-Type": "application/json",
+      Allow: MCP_ALLOW_HEADER,
+    });
+    return res.end(JSON.stringify({ error: "method_not_allowed" }));
   }
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
