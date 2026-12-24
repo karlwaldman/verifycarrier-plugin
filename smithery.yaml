@@ -1,0 +1,6 @@
+startCommand:
+  type: http
+  url: https://mcp.verifycarrier.com/mcp
+  configSchema:
+    type: object
+    properties: {}

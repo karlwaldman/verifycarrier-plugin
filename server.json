@@ -1,0 +1,16 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.karlwaldman/verifycarrier-plugin",
+  "description": "Read-only FMCSA US motor-carrier research, authority, safety, and insurance evidence for freight brokers.",
+  "repository": {
+    "url": "https://github.com/karlwaldman/verifycarrier-plugin",
+    "source": "github"
+  },
+  "version": "0.3.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.verifycarrier.com/mcp"
+    }
+  ]
+}
