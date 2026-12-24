@@ -3,7 +3,7 @@
   "mcpServers": {
     "verifycarrier": {
       "type": "streamable-http",
-      "url": "https://verifycarrier-plugin.vercel.app/mcp"
+      "url": "https://mcp.verifycarrier.com/mcp"
     }
   }
 }
